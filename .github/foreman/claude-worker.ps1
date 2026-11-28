@@ -11,7 +11,10 @@ $issue  = $env:ISSUE
 $repo   = $env:REPO
 $runUrl = $env:RUN_URL
 $claude = Join-Path $env:USERPROFILE '.local\bin\claude.exe'
-$model  = if ($env:FOREMAN_CLAUDE_MODEL) { $env:FOREMAN_CLAUDE_MODEL } else { 'claude-sonnet-5-5' }
+$model  = if ($env:FOREMAN_CLAUDE_MODEL) { $env:FOREMAN_CLAUDE_MODEL } else { 'claude-opus-5-5' }
+# Décision Jean du 28/11/2026 : l'exécutant tourne sous Claude Opus (claude-opus-5-5 ou Opus stable plus récent).
+# Aucun repli vers Sonnet, explicite ou silencieux : une autre valeur est corrigée et signalée.
+if ($model -notmatch '^claude-opus-') { Write-Warning "FOREMAN_CLAUDE_MODEL='$model' ignoré : seul Opus est autorisé (28/11/2026) ; modèle forcé à claude-opus-5-5."; $model = 'claude-opus-5-5' }
 $tmp    = $env:RUNNER_TEMP
 
 # Tout texte publié est neutralisé : il ne peut ni mentionner quiconque (dont l'exécutant) ni porter le marqueur de consigne
