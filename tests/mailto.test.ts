@@ -166,3 +166,44 @@ describe('valeurs courtes fortement encodées dans tous les champs', () => {
     });
   }
 });
+
+const FIELD_LABELS: Record<keyof QuoteFields, string> = {
+  entreprise: 'Entreprise',
+  contact: 'Contact',
+  type: 'Type de pièce',
+  dimensions: 'Dimensions approximatives',
+  quantite: 'Quantité',
+  modele: 'Modèle 3D',
+  finition: 'Couleur et finition',
+  utilisation: 'Utilisation',
+  date: 'Date de livraison souhaitée',
+  adresse: 'Adresse de livraison',
+  fichiers: 'Fichiers ou visuels de référence',
+};
+
+describe('limite commune de raccourcissement', () => {
+  it('partage la limite entre fichiers et adresse sans toucher aux champs courts', () => {
+    const url = buildMailto({ ...sample, fichiers: 'f'.repeat(1400), adresse: 'a'.repeat(1300) });
+    expect(url.length).toBeLessThanOrEqual(2000);
+    const body = new URLSearchParams(url.split('?')[1]).get('body')!;
+    const lineFor = (key: keyof QuoteFields) =>
+      body.split('\r\n').find((line) => line.startsWith(`${FIELD_LABELS[key]} : `))!;
+
+    expect(lineFor('fichiers')).toContain('f'.repeat(200));
+    expect(lineFor('adresse')).toContain('a'.repeat(200));
+    for (const [key, value] of Object.entries(sample) as [keyof QuoteFields, string][]) {
+      if (key === 'fichiers' || key === 'adresse') continue;
+      expect(lineFor(key)).toBe(`${FIELD_LABELS[key]} : ${value}`);
+    }
+  });
+
+  it('garde au moins 700 caractères de fichiers quand seul fichiers est long', () => {
+    const url = buildMailto({ ...sample, fichiers: 'x'.repeat(2000) });
+    expect(url.length).toBeLessThanOrEqual(2000);
+    const body = new URLSearchParams(url.split('?')[1]).get('body')!;
+    const filesLine = body
+      .split('\r\n')
+      .find((line) => line.startsWith(`${FIELD_LABELS.fichiers} : `))!;
+    expect(filesLine).toContain('x'.repeat(700));
+  });
+});
